@@ -216,9 +216,14 @@ const hplay=()=>{hv.muted=true;hv.play().catch(()=>{})};
  const up=()=>{const u=`media/hero-${ph?"product":"chico"}-hq.mp4`,go=x=>{hq.preload="auto";hq.src=x;hq.load()};fetch(u).then(r=>r.ok?r.blob():Promise.reject()).then(b=>go(URL.createObjectURL(b))).catch(()=>go(u))};
  hq.addEventListener("canplaythrough",()=>{if(done)return;done=true;try{hq.currentTime=hv.currentTime%(hq.duration||1)}catch(e){}hq.play().then(()=>{hq.classList.add("on");setTimeout(()=>{const old=hv;hv=hq;old.pause();old.remove()},700)}).catch(()=>{done=false})});
  if(document.readyState==="complete")setTimeout(up,2500);else addEventListener("load",()=>setTimeout(up,2500))}
-let stuck=0;const kick=()=>{if(!hv.paused||document.hidden||lb.classList.contains("on")){stuck=0;return}hplay();if(++stuck>=4){stuck=0;const t=hv.currentTime;hv.load();try{hv.currentTime=t}catch(e){}hplay()}};
-["pointerdown","touchstart","scroll","focus","pageshow"].forEach(t=>addEventListener(t,kick,{passive:true}));
-document.addEventListener("visibilitychange",kick);setInterval(kick,800);
+let stuck=0,lastT=-1;const off=()=>document.hidden||lb.classList.contains("on");
+const nudge=()=>{if(off())return;const d=hv.duration||0;hv.playbackRate=1;hv.pause();try{hv.currentTime=d?(hv.currentTime+.05)%d:hv.currentTime}catch(e){}hplay()};
+const kick=()=>{if(off()){stuck=0;lastT=-1;return}const t=hv.currentTime;
+ if(hv.paused||t===lastT){stuck++;if(stuck===1&&hv.paused)hplay();else if(stuck<5)nudge();else{stuck=0;hv.load();try{hv.currentTime=t}catch(e){}hplay()}}else stuck=0;
+ lastT=t};
+const back=()=>{if(!document.hidden){lastT=-1;stuck=0;setTimeout(nudge,250)}};
+["pointerdown","touchstart","scroll"].forEach(t=>addEventListener(t,()=>{if(hv.paused&&!off())hplay()},{passive:true}));
+document.addEventListener("visibilitychange",back);addEventListener("pageshow",back);addEventListener("focus",back);setInterval(kick,700);
 const lb=document.getElementById("lb"),v=document.getElementById("lbv"),ld=document.getElementById("ld");
 let cur=0;
 const open=i=>{cur=(i+W.length)%W.length;const w=W[cur],me=cur;document.getElementById("lbt").textContent=w.t;document.getElementById("lbr").textContent=w.r;v.removeAttribute("src");v.load();v.poster=T[w.k]||`media/${w.k}.jpg?v=3`;lb.classList.add("on");document.body.style.overflow="hidden";document.getElementById("lbx").focus();hv.pause();
